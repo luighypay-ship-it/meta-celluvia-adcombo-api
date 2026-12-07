@@ -45,19 +45,18 @@ DB_PATH = os.environ.get("LEADS_DB", "leads.db")
 
 # Tabela formulario -> oferta (uma oferta por formulario).
 # form_id: (offer_id, country_code, price)
-# Formulario desconhecido deve ser rejeitado.
+# Formulario desconhecido cai na oferta padrao (Celluvia TR).
 OFFERS_BY_FORM = {
     "2200550427336923": ("40968", "TR", "1390"),  # Celluvia TR - Pedido
+    "1475057750800030": ("40968", "TR", "1390"),  # Celluvia TR - Bugün sipariş verin - Kısa V3
     "1614504380482443": ("40158", "IT", "39"),  # CardioViva IT - Ordine
-    "1506261681700311": ("40158", "IT", "39"),  # CardioViva V2
-    "1475057750800030": ("40968", "TR", "1390"),  # Celluvia V3
-    "1638490044697207": ("40158", "IT", "39"),  # CardioViva V3
+    "1638490044697207": ("40158", "IT", "39"),  # CardioViva IT - Ordina oggi - Breve V3
 }
 DEFAULT_OFFER = (OFFER_ID, COUNTRY_CODE, PRICE)
 
 
 def offer_for_form(form_id):
-    return OFFERS_BY_FORM.get(str(form_id or ""))
+    return OFFERS_BY_FORM.get(str(form_id or ""), DEFAULT_OFFER)
 
 PRIVACY_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <title>Celluvia &amp; CardioViva - Gizlilik Politikasi / Privacy Policy</title></head><body>
@@ -168,10 +167,7 @@ def process_lead(leadgen_id, lead=None):
     if len(phone) < 6:
         return {"code": "error", "error": "wrong_phone", "leadgen_id": leadgen_id}
 
-    offer = offer_for_form(lead.get("form_id"))
-    if offer is None:
-        return {"code": "error", "error": "unknown_form", "leadgen_id": leadgen_id}
-    offer_id, country_code, price = offer
+    offer_id, country_code, price = offer_for_form(lead.get("form_id"))
 
     conn = db()
     row = conn.execute(
