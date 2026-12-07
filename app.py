@@ -220,13 +220,22 @@ def record_lead(leadgen_id, name, phone, email, lead, order_id, status, raw):
 
 
 def process_lead(leadgen_id, lead=None):
-    if lead is None:
-        lead = fetch_lead(leadgen_id)
+    try:
+        if lead is None:
+            lead = fetch_lead(leadgen_id)
+    except Exception as e:
+        print(f"lead {leadgen_id}: erro ao buscar no Graph: {e}", flush=True)
+        record_lead(leadgen_id, "", "", "", {}, "", "error_fetch",
+                    {"error": str(e)})
+        raise
     fields = {f["name"]: f["values"][0] for f in lead.get("field_data", [])}
     name = fields.get("full_name", "")
     phone = digits_only(fields.get("phone_number", ""))
     email = fields.get("email", "")
     if len(phone) < 6:
+        print(f"lead {leadgen_id}: telefone invalido", flush=True)
+        record_lead(leadgen_id, name, phone, email, lead, "", "error_phone",
+                    {"error": "wrong_phone"})
         return {"code": "error", "error": "wrong_phone", "leadgen_id": leadgen_id}
 
     offer = offer_for_form(lead.get("form_id"))
@@ -265,6 +274,11 @@ def process_lead(leadgen_id, lead=None):
         method="POST", base=ADCOMBO_OLD,
     )
     if dup.get("is_duplicate"):
+        print(f"lead {leadgen_id}: duplicado na oferta {offer_id}",
+              flush=True)
+        conn.close()
+        record_lead(leadgen_id, name, phone, email, lead, "", "duplicate",
+                    dup)
         return {"code": "ok", "is_duplicate": True, "leadgen_id": leadgen_id}
 
     params = {
@@ -290,6 +304,8 @@ def process_lead(leadgen_id, lead=None):
 
     result = adcombo("/create/", params, method="GET")
     order_id = str(result.get("order_id", "")) if result.get("code") == "ok" else ""
+    print(f"lead {leadgen_id}: create -> {result.get('code')} order={order_id}",
+          flush=True)
     conn.execute(
         """INSERT OR REPLACE INTO leads
         (leadgen_id, name, phone, email, ad_id, adset_id, campaign_id,
@@ -372,6 +388,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, list_form_leads(form_id))
             except Exception as e:
                 return self._json(500, {"code": "error", "error": str(e)})
+        if parsed.path == "/meta-forms":
+            # Endpoint de diagnostico: lista os formularios da pagina.
+            # Protegido pela mesma chave do webhook (META_VERIFY_TOKEN).
+            qs = urllib.parse.parse_qs(parsed.query)
+            key = os.environ.get("META_VERIFY_TOKEN", "")
+            if not key or qs.get("key", [""])[0] != key:
+                return self._json(403, {"error": "forbidden"})
+            page_id = qs.get("page_id", ["1400981039775467"])[0]
+            try:
+                return self._json(200, list_page_forms(page_id))
+            except Exception as e:
+                return self._json(500, {"code": "error", "error": str(e)})
         return self._json(404, {"error": "not_found"})
 
     def do_POST(self):
@@ -402,6 +430,10 @@ class Handler(BaseHTTPRequestHandler):
                                 results.append({"leadgen_id": leadgen_id,
                                                 "code": "error", "error": str(e)})
             # Responde rapido ao Meta; o processamento acima ja foi feito.
+            # O resultado tambem vai para o stdout (logs do Render), para
+            # nao depender do banco efemero.
+            print(f"webhook: {len(results)} lead(s): {json.dumps(results)}",
+                  flush=True)
             return self._json(200, {"received": True, "results": results})
         if parsed.path == "/leads/test":
             try:
