@@ -157,6 +157,23 @@ def fetch_lead(leadgen_id):
         return json.loads(resp.read().decode("utf-8", "replace"))
 
 
+def list_form_leads(form_id):
+    """Lista leads de um formulario no Graph (diagnostico/recuperacao).
+
+    Usa o token da pagina ja configurado no servico. Somente leitura.
+    """
+    token = os.environ["META_PAGE_ACCESS_TOKEN"]
+    url = (
+        f"{GRAPH}/{form_id}/leads"
+        "?fields=field_data,created_time,ad_id,adset_id,campaign_id"
+        "&limit=50"
+        f"&access_token={urllib.parse.quote(token)}"
+    )
+    req = urllib.request.Request(url, method="GET")
+    with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
 def process_lead(leadgen_id, lead=None):
     if lead is None:
         lead = fetch_lead(leadgen_id)
@@ -275,6 +292,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"leads": [dict(zip(
                 ["leadgen_id", "name", "phone", "order_id", "status", "created_at"],
                 r)) for r in rows]})
+        if parsed.path == "/meta-leads":
+            # Endpoint de diagnostico: lista leads de um formulario no Meta.
+            # Protegido pela mesma chave do webhook (META_VERIFY_TOKEN).
+            qs = urllib.parse.parse_qs(parsed.query)
+            key = os.environ.get("META_VERIFY_TOKEN", "")
+            if not key or qs.get("key", [""])[0] != key:
+                return self._json(403, {"error": "forbidden"})
+            form_id = qs.get("form_id", [""])[0]
+            if not form_id:
+                return self._json(400, {"error": "form_id required"})
+            try:
+                return self._json(200, list_form_leads(form_id))
+            except Exception as e:
+                return self._json(500, {"code": "error", "error": str(e)})
         return self._json(404, {"error": "not_found"})
 
     def do_POST(self):
