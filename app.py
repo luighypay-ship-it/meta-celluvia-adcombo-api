@@ -43,6 +43,18 @@ COUNTRY_CODE = "TR"
 PRICE = "1390"
 DB_PATH = os.environ.get("LEADS_DB", "leads.db")
 
+# Tabela formulario -> oferta (uma oferta por formulario).
+# form_id: (offer_id, country_code, price)
+# Formulario desconhecido cai na oferta padrao (Celluvia TR).
+OFFERS_BY_FORM = {
+    "2200550427336923": ("40968", "TR", "1390"),  # Celluvia TR - Pedido
+}
+DEFAULT_OFFER = (OFFER_ID, COUNTRY_CODE, PRICE)
+
+
+def offer_for_form(form_id):
+    return OFFERS_BY_FORM.get(str(form_id or ""), DEFAULT_OFFER)
+
 PRIVACY_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <title>Celluvia - Gizlilik Politikasi / Privacy Policy</title></head><body>
 <h1>Celluvia - Gizlilik Politikasi</h1>
@@ -150,6 +162,8 @@ def process_lead(leadgen_id, lead=None):
     if len(phone) < 6:
         return {"code": "error", "error": "wrong_phone", "leadgen_id": leadgen_id}
 
+    offer_id, country_code, price = offer_for_form(lead.get("form_id"))
+
     conn = db()
     row = conn.execute(
         "SELECT order_id FROM leads WHERE leadgen_id = ?", (leadgen_id,)
@@ -159,17 +173,17 @@ def process_lead(leadgen_id, lead=None):
 
     dup = adcombo(
         "/check_for_duplicate/",
-        {"phone": phone, "offer_id": OFFER_ID},
+        {"phone": phone, "offer_id": offer_id},
         method="POST", base=ADCOMBO_OLD,
     )
     if dup.get("is_duplicate"):
         return {"code": "ok", "is_duplicate": True, "leadgen_id": leadgen_id}
 
     params = {
-        "offer_id": OFFER_ID,
+        "offer_id": offer_id,
         "phone": phone,
-        "country_code": COUNTRY_CODE,
-        "price": PRICE,
+        "country_code": country_code,
+        "price": price,
         "mobile_app": "1",
         "ext_in_id": leadgen_id,
     }
