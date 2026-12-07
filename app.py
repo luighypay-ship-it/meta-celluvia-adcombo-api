@@ -53,6 +53,7 @@ OFFERS_BY_FORM = {
     "1475057750800030": ("40968", "TR", "1390"),  # Celluvia TR - Bugün sipariş verin - Kısa V3
     "1614504380482443": ("40158", "IT", "39"),  # CardioViva IT - Ordine
     "1638490044697207": ("40158", "IT", "39"),  # CardioViva IT - Ordina oggi - Breve V3
+    "1506261681700311": ("40158", "IT", "39"),  # CardioViva IT - Ordine Diretto GCI V2 0712
 }
 
 
@@ -173,6 +174,49 @@ def list_form_leads(form_id):
     req = urllib.request.Request(url, method="GET")
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def list_page_forms(page_id):
+    """Lista os formularios de leads de uma pagina (diagnostico).
+
+    Serve para descobrir a qual formulario um anuncio esta ligado quando o
+    form_id nao esta no mapeamento. Somente leitura.
+    """
+    token = os.environ["META_PAGE_ACCESS_TOKEN"]
+    url = (
+        f"{GRAPH}/{page_id}/leadgen_forms"
+        "?fields=name,status"
+        "&limit=50"
+        f"&access_token={urllib.parse.quote(token)}"
+    )
+    req = urllib.request.Request(url, method="GET")
+    with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def record_lead(leadgen_id, name, phone, email, lead, order_id, status, raw):
+    """Grava o lead no SQLite, inclusive duplicados e erros.
+
+    Antes, duplicados retornavam antes de qualquer gravacao e sumiam sem
+    rastro, e erros de busca/criacao tambem nao ficavam registrados. O banco
+    continua em disco efemero no plano Free do Render, por isso todo
+    resultado tambem vai para o stdout (logs do Render).
+    """
+    conn = db()
+    conn.execute(
+        """INSERT OR REPLACE INTO leads
+        (leadgen_id, name, phone, email, ad_id, adset_id, campaign_id,
+         form_id, order_id, adcombo_status, raw, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (leadgen_id, name, phone, email,
+         str(lead.get("ad_id", "")), str(lead.get("adset_id", "")),
+         str(lead.get("campaign_id", "")), str(lead.get("form_id", "")),
+         order_id, status,
+         raw if isinstance(raw, str) else json.dumps(raw),
+         str(lead.get("created_time", ""))),
+    )
+    conn.commit()
+    conn.close()
 
 
 def process_lead(leadgen_id, lead=None):
