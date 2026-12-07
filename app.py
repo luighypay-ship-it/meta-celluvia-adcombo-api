@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Lead Celluvia API direto: Meta Lead Ads -> AdCombo, sem intermediario pago.
+
+Fluxo:
+  Meta webhook POST /webhooks/meta-leads
+    -> valida assinatura X-Hub-Signature-256 com META_APP_SECRET
+    -> busca o lead no Graph API pelo leadgen_id (PAGE_ACCESS_TOKEN)
+    -> normaliza nome/telefone/email
+    -> checa duplicata na AdCombo (caminho sem /api/v2/)
+    -> cria o pedido na AdCombo com mobile_app=1, sem ip
+    -> salva leadgen_id, order_id e status no SQLite (idempotencia)
+
+Celluvia / Turquia, fixo neste servico:
+  offer_id 40968, country_code TR, price 1390, currency TRY
+  ext_in_id = leadgen_id
+  subacc_1 = campaign_id, subacc_2 = adset_id, subacc_3 = ad_id, subacc_4 = form_id
+
+Somente biblioteca padrao do Python. Nenhuma chave fica neste arquivo.
+A chave da AdCombo vem do conector custom.adcombo, via surrogate.
+O token da pagina do Meta vem de variavel de ambiente, nunca em log.
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import sqlite3
+import sys
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+from dynamic_credentials import url_with_surrogate_query_param
+
+ADCOMBO_V2 = "https://api.adcombo.com/api/v2/order"
+ADCOMBO_OLD = "https://api.adcombo.com/order"
+GRAPH = "https://graph.facebook.com/v21.0"
+ALLOWED = ["api.adcombo.com"]
+
+OFFER_ID = "40968"
+COUNTRY_CODE = "TR"
+PRICE = "1390"
+DB_PATH = os.environ.get("LEADS_DB", "leads.db")
+
+
+def db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS leads (
+        leadgen_id TEXT PRIMARY KEY,
+        name TEXT, phone TEXT, email TEXT,
+        ad_id TEXT, adset_id TEXT, campaign_id TEXT, form_id TEXT,
+        order_id TEXT, adcombo_status TEXT, raw TEXT, created_at TEXT
+        )"""
+    )
+    return conn
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise RuntimeError("redirect refused, verify the endpoint")
+
+
+def adcombo(path, params, method="GET", base=ADCOMBO_V2):
+    key = os.environ.get("ADCOMBO_API_KEY", "")
+    if key:
+        # Hospedagem externa (Render etc.): chave vem de variavel de ambiente.
+        url = base + path + "?" + urllib.parse.urlencode({"api_key": key})
+    else:
+        # Local (Muse): chave vem do conector custom.adcombo, via surrogate.
+        url = url_with_surrogate_query_param(
+            base + path, "custom.adcombo", allowed_hosts=ALLOWED
+        )
+    if params:
+        sep = "&" if "?" in url else "?"
+        url = url + sep + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, method=method)
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as resp:
+            body = resp.read().decode("utf-8", "replace")
+            return json.loads(body) if body else {}
+    except urllib.error.HTTPError as e:
+        return {"code": "error", "http_status": e.code,
+                "error": e.read().decode("utf-8", "replace")}
+
+
+def digits_only(phone):
+    return re.sub(r"\D", "", phone or "")
+
+
+def fetch_lead(leadgen_id):
+    token = os.environ["META_PAGE_ACCESS_TOKEN"]
+    url = (
+        f"{GRAPH}/{leadgen_id}"
+        "?fields=field_data,ad_id,adset_id,campaign_id,form_id,created_time"
+        f"&access_token={urllib.parse.quote(token)}"
+    )
+    req = urllib.request.Request(url, method="GET")
+    with urllib.request.build_opener(NoRedirect()).open(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def process_lead(leadgen_id, lead=None):
+    if lead is None:
+        lead = fetch_lead(leadgen_id)
+    fields = {f["name"]: f["values"][0] for f in lead.get("field_data", [])}
+    name = fields.get("full_name", "")
+    phone = digits_only(fields.get("phone_number", ""))
+    email = fields.get("email", "")
+    if len(phone) < 6:
+        return {"code": "error", "error": "wrong_phone", "leadgen_id": leadgen_id}
+
+    conn = db()
+    row = conn.execute(
+        "SELECT order_id FROM leads WHERE leadgen_id = ?", (leadgen_id,)
+    ).fetchone()
+    if row and row[0]:
+        return {"code": "ok", "order_id": row[0], "already_processed": True}
+
+    dup = adcombo(
+        "/check_for_duplicate/",
+        {"phone": phone, "offer_id": OFFER_ID},
+        method="POST", base=ADCOMBO_OLD,
+    )
+    if dup.get("is_duplicate"):
+        return {"code": "ok", "is_duplicate": True, "leadgen_id": leadgen_id}
+
+    params = {
+        "offer_id": OFFER_ID,
+        "phone": phone,
+        "country_code": COUNTRY_CODE,
+        "price": PRICE,
+        "mobile_app": "1",
+        "ext_in_id": leadgen_id,
+    }
+    if name:
+        params["name"] = name
+    if email:
+        params["email"] = email
+    if lead.get("campaign_id"):
+        params["subacc"] = str(lead["campaign_id"])
+    if lead.get("adset_id"):
+        params["subacc2"] = str(lead["adset_id"])
+    if lead.get("ad_id"):
+        params["subacc3"] = str(lead["ad_id"])
+    if lead.get("form_id"):
+        params["subacc4"] = str(lead["form_id"])
+
+    result = adcombo("/create/", params, method="GET")
+    order_id = str(result.get("order_id", "")) if result.get("code") == "ok" else ""
+    conn.execute(
+        """INSERT OR REPLACE INTO leads
+        (leadgen_id, name, phone, email, ad_id, adset_id, campaign_id,
+         form_id, order_id, adcombo_status, raw, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (leadgen_id, name, phone, email,
+         str(lead.get("ad_id", "")), str(lead.get("adset_id", "")),
+         str(lead.get("campaign_id", "")), str(lead.get("form_id", "")),
+         order_id, result.get("code", ""), json.dumps(result),
+         str(lead.get("created_time", ""))),
+    )
+    conn.commit()
+    conn.close()
+    return result
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def _json(self, code, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/health":
+            return self._json(200, {"ok": True, "offer_id": OFFER_ID})
+        if parsed.path == "/webhooks/meta-leads":
+            qs = urllib.parse.parse_qs(parsed.query)
+            if (qs.get("hub.mode", [""])[0] == "subscribe"
+                    and qs.get("hub.verify_token", [""])[0]
+                    == os.environ.get("META_VERIFY_TOKEN", "")):
+                challenge = qs.get("hub.challenge", [""])[0]
+                body = challenge.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            return self._json(403, {"error": "verify_token mismatch"})
+        if parsed.path == "/leads":
+            conn = db()
+            rows = conn.execute(
+                "SELECT leadgen_id, name, phone, order_id, adcombo_status, created_at"
+                " FROM leads ORDER BY rowid DESC LIMIT 100"
+            ).fetchall()
+            conn.close()
+            return self._json(200, {"leads": [dict(zip(
+                ["leadgen_id", "name", "phone", "order_id", "status", "created_at"],
+                r)) for r in rows]})
+        return self._json(404, {"error": "not_found"})
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length) if length else b""
+        if parsed.path == "/webhooks/meta-leads":
+            secret = os.environ.get("META_APP_SECRET", "")
+            sig = self.headers.get("X-Hub-Signature-256", "")
+            if secret:
+                expected = "sha256=" + hmac.new(
+                    secret.encode(), raw, hashlib.sha256).hexdigest()
+                if not hmac.compare_digest(expected, sig):
+                    return self._json(403, {"error": "bad_signature"})
+            try:
+                payload = json.loads(raw.decode("utf-8", "replace"))
+            except Exception:
+                return self._json(400, {"error": "bad_json"})
+            results = []
+            for entry in payload.get("entry", []):
+                for change in entry.get("changes", []):
+                    if change.get("field") == "leadgen":
+                        leadgen_id = change["value"].get("leadgen_id")
+                        if leadgen_id:
+                            try:
+                                results.append(process_lead(leadgen_id))
+                            except Exception as e:
+                                results.append({"leadgen_id": leadgen_id,
+                                                "code": "error", "error": str(e)})
+            # Responde rapido ao Meta; o processamento acima ja foi feito.
+            return self._json(200, {"received": True, "results": results})
+        if parsed.path == "/leads/test":
+            try:
+                data = json.loads(raw.decode("utf-8", "replace"))
+            except Exception:
+                return self._json(400, {"error": "bad_json"})
+            lead = {
+                "field_data": [
+                    {"name": "full_name", "values": [data.get("name", "Teste")]},
+                    {"name": "phone_number", "values": [data.get("phone", "")]},
+                    {"name": "email", "values": [data.get("email", "")]},
+                ],
+                "ad_id": data.get("ad_id", ""),
+                "adset_id": data.get("adset_id", ""),
+                "campaign_id": data.get("campaign_id", ""),
+                "form_id": data.get("form_id", ""),
+            }
+            leadgen_id = data.get("leadgen_id") or f"test-{digits_only(data.get('phone',''))}"
+            try:
+                return self._json(200, process_lead(leadgen_id, lead))
+            except Exception as e:
+                return self._json(500, {"code": "error", "error": str(e)})
+        return self._json(404, {"error": "not_found"})
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8080"))
+    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()

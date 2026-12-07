@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: meta-celluvia-adcombo-api
+    env: python
+    buildCommand: python3 -m py_compile app.py
+    startCommand: python3 app.py
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: META_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_PAGE_ACCESS_TOKEN
+        sync: false
+      - key: ADCOMBO_API_KEY
+        sync: false
+      - key: LEADS_DB
+        value: /tmp/leads.db
