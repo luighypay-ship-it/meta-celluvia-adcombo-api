@@ -43,6 +43,45 @@ COUNTRY_CODE = "TR"
 PRICE = "1390"
 DB_PATH = os.environ.get("LEADS_DB", "leads.db")
 
+PRIVACY_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<title>Celluvia - Gizlilik Politikasi / Privacy Policy</title></head><body>
+<h1>Celluvia - Gizlilik Politikasi</h1>
+<p><b>Privacy Policy (English below).</b></p>
+<h2>Toplanan veriler</h2>
+<p>Celluvia siparis formu araciligiyla yalnizca ad, telefon numarasi ve
+(e-posta verildiyse) e-posta adresi toplanir. Bu bilgiler, siparisin
+islenmesi, telefonla onaylanmasi ve kapida odemeli teslimat icin kullanilir.</p>
+<h2>Veri paylasimi</h2>
+<p>Veriler, siparisin islenmesi icin AdCombo siparis sistemi ve teslimat
+ortaklariyla paylasilir. Verileriniz pazarlama amaciyla ucuncu taraflara
+satilmaz.</p>
+<h2>Saklama ve silme</h2>
+<p>Veriler, siparis ve yasal yukumlulukler icin gerekli sure boyunca saklanir.
+Verilerinizin silinmesini istemek icin lutfen
+<a href="/data-deletion">veri silme sayfamizi</a> ziyaret edin.</p>
+<h2>Privacy Policy (English)</h2>
+<p>Through the Celluvia order form we collect only your name, phone number
+and (if provided) email address. This data is used to process your order,
+confirm it by phone and deliver it with cash on delivery. Data is shared
+only with the AdCombo order system and delivery partners to fulfil your
+order, and is never sold to third parties for marketing. Data is kept only
+as long as needed for the order and legal obligations. To request deletion
+of your data, see our <a href="/data-deletion">data deletion page</a>.</p>
+</body></html>"""
+
+DELETION_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<title>Celluvia - Veri Silme / Data Deletion</title></head><body>
+<h1>Celluvia - Veri Silme Talebi</h1>
+<p><b>Data deletion request (English below).</b></p>
+<p>Verilerinizin silinmesini istiyorsaniz, adinizi ve telefon numaranizi
+belirterek Celluvia destegine mesaj gonderin. Talebiniz alindiktan sonra
+verileriniz 30 gun icinde sistemlerimizden silinir ve size onay verilir.</p>
+<p><b>English:</b> To request deletion of your data, send a message to
+Celluvia support with your name and phone number. Your data will be deleted
+from our systems within 30 days of receiving the request, and we will
+confirm the deletion to you.</p>
+</body></html>"""
+
 
 def db():
     conn = sqlite3.connect(DB_PATH)
@@ -177,8 +216,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _html(self, code, body):
+        data = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/privacy":
+            return self._html(200, PRIVACY_HTML)
+        if parsed.path == "/data-deletion":
+            return self._html(200, DELETION_HTML)
         if parsed.path == "/health":
             return self._json(200, {"ok": True, "offer_id": OFFER_ID})
         if parsed.path == "/webhooks/meta-leads":
