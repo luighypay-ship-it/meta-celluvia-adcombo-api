@@ -48,6 +48,7 @@ DB_PATH = os.environ.get("LEADS_DB", "leads.db")
 # Formulario desconhecido cai na oferta padrao (Celluvia TR).
 OFFERS_BY_FORM = {
     "2200550427336923": ("40968", "TR", "1390"),  # Celluvia TR - Pedido
+    "1614504380482443": ("40158", "IT", "39"),  # CardioViva IT - Ordine
 }
 DEFAULT_OFFER = (OFFER_ID, COUNTRY_CODE, PRICE)
 
@@ -56,13 +57,14 @@ def offer_for_form(form_id):
     return OFFERS_BY_FORM.get(str(form_id or ""), DEFAULT_OFFER)
 
 PRIVACY_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
-<title>Celluvia - Gizlilik Politikasi / Privacy Policy</title></head><body>
-<h1>Celluvia - Gizlilik Politikasi</h1>
+<title>Celluvia &amp; CardioViva - Gizlilik Politikasi / Privacy Policy</title></head><body>
+<h1>Celluvia &amp; CardioViva - Gizlilik Politikasi</h1>
 <p><b>Privacy Policy (English below).</b></p>
 <h2>Toplanan veriler</h2>
-<p>Celluvia siparis formu araciligiyla yalnizca ad, telefon numarasi ve
-(e-posta verildiyse) e-posta adresi toplanir. Bu bilgiler, siparisin
-islenmesi, telefonla onaylanmasi ve kapida odemeli teslimat icin kullanilir.</p>
+<p>Celluvia ve CardioViva siparis formlari araciligiyla yalnizca ad, telefon
+numarasi ve (e-posta verildiyse) e-posta adresi toplanir. Bu bilgiler,
+siparisin islenmesi, telefonla onaylanmasi ve kapida odemeli teslimat icin
+kullanilir.</p>
 <h2>Veri paylasimi</h2>
 <p>Veriler, siparisin islenmesi icin AdCombo siparis sistemi ve teslimat
 ortaklariyla paylasilir. Verileriniz pazarlama amaciyla ucuncu taraflara
@@ -72,26 +74,27 @@ satilmaz.</p>
 Verilerinizin silinmesini istemek icin lutfen
 <a href="/data-deletion">veri silme sayfamizi</a> ziyaret edin.</p>
 <h2>Privacy Policy (English)</h2>
-<p>Through the Celluvia order form we collect only your name, phone number
-and (if provided) email address. This data is used to process your order,
-confirm it by phone and deliver it with cash on delivery. Data is shared
-only with the AdCombo order system and delivery partners to fulfil your
+<p>Through the Celluvia and CardioViva order forms we collect only your name,
+phone number and (if provided) email address. This data is used to process
+your order, confirm it by phone and deliver it with cash on delivery. Data is
+shared only with the AdCombo order system and delivery partners to fulfil your
 order, and is never sold to third parties for marketing. Data is kept only
 as long as needed for the order and legal obligations. To request deletion
 of your data, see our <a href="/data-deletion">data deletion page</a>.</p>
 </body></html>"""
 
 DELETION_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
-<title>Celluvia - Veri Silme / Data Deletion</title></head><body>
-<h1>Celluvia - Veri Silme Talebi</h1>
+<title>Celluvia &amp; CardioViva - Veri Silme / Data Deletion</title></head><body>
+<h1>Celluvia &amp; CardioViva - Veri Silme Talebi</h1>
 <p><b>Data deletion request (English below).</b></p>
 <p>Verilerinizin silinmesini istiyorsaniz, adinizi ve telefon numaranizi
-belirterek Celluvia destegine mesaj gonderin. Talebiniz alindiktan sonra
-verileriniz 30 gun icinde sistemlerimizden silinir ve size onay verilir.</p>
+belirterek Celluvia / CardioViva destegine mesaj gonderin. Talebiniz
+alindiktan sonra verileriniz 30 gun icinde sistemlerimizden silinir ve size
+onay verilir.</p>
 <p><b>English:</b> To request deletion of your data, send a message to
-Celluvia support with your name and phone number. Your data will be deleted
-from our systems within 30 days of receiving the request, and we will
-confirm the deletion to you.</p>
+Celluvia / CardioViva support with your name and phone number. Your data
+will be deleted from our systems within 30 days of receiving the request,
+and we will confirm the deletion to you.</p>
 </body></html>"""
 
 
