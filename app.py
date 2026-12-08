@@ -102,6 +102,15 @@ and we will confirm the deletion to you.</p>
 </body></html>"""
 
 
+THANKYOU_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<title>Celluvia - Tesekkurler!</title></head><body>
+<h1>Tesekkurler! Siparis talebiniz alindi.</h1>
+<p>Musteri hizmetlerimiz siparisinizi onaylamak icin sizi kisa sure icinde arayacak. Lutfen telefonunuzu acik tutun.</p>
+<p><b>Celluvia serum — 1.390 TL, kapida odeme.</b></p>
+<p><b>Thank you!</b> Our team will call you shortly to confirm your order. Cash on delivery — 1,390 TL.</p>
+</body></html>"""
+
+
 def db():
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -348,6 +357,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(200, PRIVACY_HTML)
         if parsed.path == "/data-deletion":
             return self._html(200, DELETION_HTML)
+        if parsed.path == "/tesekkurler":
+            return self._html(200, THANKYOU_HTML)
         if parsed.path == "/health":
             return self._json(200, {"ok": True, "offer_id": OFFER_ID})
         if parsed.path == "/webhooks/meta-leads":
