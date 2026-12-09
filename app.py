@@ -58,6 +58,7 @@ OFFERS_BY_FORM = {
       "1501376828576063": ("40968", "TR", "1390"),  # Celluvia TR - HIGH INTENT V2 (campanha 52504792568885)
       "1496381292420894": ("40479", "PT", "39"),  # CardioViva PT - Pedido Direto V1
       "2615306672290450": ("34834", "RS", "3700"),  # O Caps RS - Pedido Direto V1
+      "1505745964764355": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFICADO V3
 }
 
 
