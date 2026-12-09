@@ -56,6 +56,7 @@ OFFERS_BY_FORM = {
     "1506261681700311": ("40158", "IT", "39"),  # CardioViva IT - Ordine Diretto GCI V2 0712
       "259343492116692": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFIED V1 (campanha 52504792530485)
       "1501376828576063": ("40968", "TR", "1390"),  # Celluvia TR - HIGH INTENT V2 (campanha 52504792568885)
+      "1496381292420894": ("40479", "PT", "39"),  # CardioViva PT - Pedido Direto V1
 }
 
 
