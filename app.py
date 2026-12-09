@@ -57,6 +57,8 @@ OFFERS_BY_FORM = {
       "259343492116692": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFIED V1 (campanha 52504792530485)
       "1501376828576063": ("40968", "TR", "1390"),  # Celluvia TR - HIGH INTENT V2 (campanha 52504792568885)
       "1496381292420894": ("40479", "PT", "39"),  # CardioViva PT - Pedido Direto V1
+      "1497401172334558": ("40479", "PT", "39"),  # CardioViva PT - 2 frascos €78 (form criado 2026-12-09, campanha pausada)
+      "1253087880989150": ("40479", "PT", "39"),  # CardioViva PT - 3 frascos €117 (form criado 2026-12-09, campanha pausada)
       "2615306672290450": ("34834", "RS", "3700"),  # O Caps RS - Pedido Direto V1
       "1505745964764355": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFICADO V3
 }
