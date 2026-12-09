@@ -207,6 +207,66 @@ def digits_only(phone):
     return re.sub(r"\D", "", phone or "")
 
 
+# Formato nacional esperado do telefone por pais (depois de tirar o
+# codigo do pais e o 0 inicial). A Gilda conferia isto a mao: as vezes o
+# lead mete digitos a mais e o pedido ia estragado para a central.
+# Telefone nacional esperado por pais: codigo do pais, comprimento e
+# primeiro digito do telemovel (TR 5xx, RS 6x, PT 9xx, IT 3xx).
+PHONE_RULES = {
+    "TR": {"cc": "90", "length": 10, "first": "5"},
+    "RS": {"cc": "381", "length": 9, "first": "6"},
+    "PT": {"cc": "351", "length": 9, "first": "9"},
+    "IT": {"cc": "39", "length": 10, "first": "3"},
+}
+
+
+def normalize_phone(raw, country):
+    """Tira codigo do pais e 0 inicial -> formato nacional.
+
+    So resolve quando o resto fica com o comprimento exato; se o lead
+    meteu digitos a mais ou a menos, devolve os digitos como estao e a
+    validacao reprova (o pedido nao segue estragado)."""
+    digits = digits_only(raw)
+    rule = PHONE_RULES.get(country or "")
+    if not rule:
+        return digits
+    cc, length = rule["cc"], rule["length"]
+    if digits.startswith(cc):
+        rest = digits[len(cc):]
+        if len(rest) == length:
+            return rest
+        return digits
+    if digits.startswith("0"):
+        rest = digits[1:]
+        if len(rest) == length:
+            return rest
+        return digits
+    return digits
+
+
+def phone_is_valid(phone, country):
+    rule = PHONE_RULES.get(country or "")
+    if rule:
+        return len(phone) == rule["length"] and phone.startswith(rule["first"])
+    return len(phone) >= 6
+
+
+def pick_field(fields, *names):
+    """Busca um campo do lead por nome exato ou parcial (insensivel a
+    maiusculas). Os formularios localizados usam outros nomes, ex. o
+    QUALIFICADO V3 usa telefon_numarasi / adi_soyadi em vez de
+    phone_number / full_name."""
+    lower = {str(k).lower(): v for k, v in fields.items()}
+    for n in names:
+        if n.lower() in lower:
+            return lower[n.lower()]
+    for n in names:
+        for k, v in lower.items():
+            if n.lower() in k:
+                return v
+    return ""
+
+
 def fetch_lead(leadgen_id):
     token = os.environ["META_PAGE_ACCESS_TOKEN"]
     url = (
@@ -289,14 +349,10 @@ def process_lead(leadgen_id, lead=None):
                     {"error": str(e)})
         raise
     fields = {f["name"]: f["values"][0] for f in lead.get("field_data", [])}
-    name = fields.get("full_name", "")
-    phone = digits_only(fields.get("phone_number", ""))
-    email = fields.get("email", "")
-    if len(phone) < 6:
-        print(f"lead {leadgen_id}: telefone invalido", flush=True)
-        record_lead(leadgen_id, name, phone, email, lead, "", "error_phone",
-                    {"error": "wrong_phone"})
-        return {"code": "error", "error": "wrong_phone", "leadgen_id": leadgen_id}
+    name = pick_field(fields, "full_name", "name", "ime", "nome", "ad", "soyad")
+    phone_raw = pick_field(fields, "phone_number", "phone", "telefon", "telefone")
+    email = pick_field(fields, "email", "e-mail")
+    phone = digits_only(phone_raw)
 
     offer = offer_for_form(lead.get("form_id"))
     if offer is None:
@@ -320,6 +376,18 @@ def process_lead(leadgen_id, lead=None):
         return {"code": "error", "error": "unknown_form",
                 "form_id": str(lead.get("form_id", "")), "leadgen_id": leadgen_id}
     offer_id, country_code, price = offer
+
+    phone = normalize_phone(phone_raw, country_code)
+    if not phone_is_valid(phone, country_code):
+        print(f"lead {leadgen_id}: telefone invalido apos normalizacao "
+              f"(original={digits_only(phone_raw)} normalizado={phone} "
+              f"pais={country_code})", flush=True)
+        record_lead(leadgen_id, name, phone, email, lead, "", "error_phone",
+                    {"error": "wrong_phone",
+                     "phone_raw": digits_only(phone_raw),
+                     "phone_normalized": phone, "country": country_code})
+        return {"code": "error", "error": "wrong_phone",
+                "leadgen_id": leadgen_id}
 
     conn = db()
     row = conn.execute(
