@@ -61,6 +61,7 @@ OFFERS_BY_FORM = {
       "1253087880989150": ("40479", "PT", "39"),  # CardioViva PT - 3 frascos €117 (form criado 2026-12-09, campanha pausada)
       "2615306672290450": ("34834", "RS", "3700"),  # O Caps RS - Pedido Direto V1
       "1505745964764355": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFICADO V3
+      "1576298081199268": ("40787", "CL", "40990"),  # Glowy Care CL - Pedido Direto V1
 }
 
 
@@ -143,6 +144,23 @@ and we will confirm the deletion to you.</p>
 </body></html>"""
 
 
+PRIVACY_ES_HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Glowy Care — Política de Privacidad</title></head><body>
+<h1>Glowy Care — Política de Privacidad</h1>
+<p>Esta política se aplica al formulario de pedido de Glowy Care (Chile, 40.990 CLP).</p>
+<h2>Datos recopilados</h2>
+<p>A través del formulario de pedido recopilamos únicamente el nombre y el número de teléfono. No recopilamos la dirección de correo electrónico.</p>
+<h2>Finalidad</h2>
+<p>Estos datos sirven para procesar el pedido, confirmarlo por teléfono y entregarlo con pago contra entrega.</p>
+<h2>Compartición de datos</h2>
+<p>Los datos se comparten únicamente con el sistema de pedidos de AdCombo y con los socios de entrega, para cumplir el pedido. Los datos nunca se venden a terceros con fines de marketing.</p>
+<h2>Conservación y eliminación</h2>
+<p>Los datos se conservan únicamente durante el tiempo necesario para el pedido y para las obligaciones legales. Para solicitar la eliminación de sus datos, envíe un mensaje al soporte de Glowy Care con su nombre y número de teléfono. Los datos se eliminarán de nuestros sistemas en un plazo de 30 días tras recibir la solicitud, y se le confirmará la eliminación. También puede consultar nuestra <a href="/data-deletion">página de eliminación de datos</a>.</p>
+<h2>Contacto</h2>
+<p>Para cualquier pregunta sobre sus datos, envíe un mensaje al soporte de Glowy Care con su nombre y número de teléfono.</p>
+</body></html>"""
+
+
 THANKYOU_HTML = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <title>Celluvia - Teşekkürler!</title><style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#1a1a1a}.card{max-width:520px;margin:0 auto;background:#fff;min-height:100vh;padding:36px 24px 48px;text-align:center;box-sizing:border-box}.check{width:76px;height:76px;border-radius:50%;background:#22c55e;color:#fff;font-size:44px;line-height:76px;margin:0 auto 18px}h1{font-size:34px;margin:0 0 10px}.lead{font-size:19px;line-height:1.5;margin:8px 0}.price{display:inline-block;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:700;padding:10px 18px;border-radius:999px;font-size:19px;margin:14px 0 4px}.price s{font-weight:400;opacity:.65}.next{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px;margin-top:18px;font-size:17px;line-height:1.5}.steps{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:16px 18px;margin-top:18px;font-size:16px;line-height:1.55;text-align:left}.steps h2{font-size:18px;margin:0 0 10px;text-align:center}.steps ol{margin:0;padding-left:20px}.steps li{margin:8px 0}.product{color:#555;font-size:15px;margin-top:18px}</style></head><body><div class="card"><div class="check">&#10003;</div>
 <h1>Teşekkürler!</h1>
@@ -175,6 +193,11 @@ THANKYOU_PT_3F_HTML = THANKYOU_PT_HTML.replace(
     "Pagamento na entrega &mdash; 3 frascos por &euro;117 <s>&euro;234</s>").replace(
     "CardioViva &mdash; 20 c&aacute;psulas, 2 c&aacute;psulas por dia.",
     "CardioViva &mdash; 3 frascos (60 c&aacute;psulas), 2 c&aacute;psulas por dia.")
+
+
+# Página de gracias Glowy Care Chile (2026-12-10): mesmo padrão das outras,
+# com o guia de contacto (ideia da Gilda) e o horário da central confirmado.
+THANKYOU_CL_HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Glowy Care - ¡Gracias!</title><style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#1a1a1a}.card{max-width:520px;margin:0 auto;background:#fff;min-height:100vh;padding:36px 24px 48px}h1{font-size:28px;margin:0 0 8px}.lead{font-size:17px;line-height:1.5;color:#333}.price{font-size:20px;font-weight:700;margin:20px 0;padding:14px;background:#eef7ee;border-radius:10px}.price s{color:#888;font-weight:400}.next{font-size:16px;margin:16px 0}.steps h2{font-size:18px;margin:24px 0 8px}.steps ol{padding-left:22px;line-height:1.7;font-size:16px}.product{color:#555;margin-top:24px}</style></head><body><div class="card"><h1>¡Gracias por tu pedido!</h1><p class="lead">Tu solicitud de pedido ha sido recibida. Gracias por confiar en nosotros.</p><div><span class="price">Pago contra entrega &mdash; 40.990 CLP <s>81.980 CLP</s></span></div><div class="next">&#128241; Mantén el teléfono cerca &mdash; te llamaremos pronto.</div><div class="steps"><h2>Cómo te contactaremos</h2><ol><li>&#128241; Mantén el teléfono encendido y en modo normal &mdash; sin silencio ni "No molestar".</li><li>&#128222; Te llamaremos en las próximas horas desde un número con tu mismo código de área &mdash; contesta, es para confirmar tu pedido.</li><li>&#128336; Nuestro centro de atención trabaja todos los días de 08:00 a 23:00 (hora de Chile).</li><li>&#128176; Pago contra entrega &mdash; pagas cuando recibes el producto.</li></ol></div><p class="product">Glowy Care &mdash; crema 50 g, pago contra entrega.</p></div></body></html>"""
 
 
 def db():
@@ -226,12 +249,13 @@ def digits_only(phone):
 # codigo do pais e o 0 inicial). A Gilda conferia isto a mao: as vezes o
 # lead mete digitos a mais e o pedido ia estragado para a central.
 # Telefone nacional esperado por pais: codigo do pais, comprimento e
-# primeiro digito do telemovel (TR 5xx, RS 6x, PT 9xx, IT 3xx).
+# primeiro digito do telemovel (TR 5xx, RS 6x, PT 9xx, IT 3xx, CL 9xx).
 PHONE_RULES = {
     "TR": {"cc": "90", "length": 10, "first": "5"},
     "RS": {"cc": "381", "length": 9, "first": "6"},
     "PT": {"cc": "351", "length": 9, "first": "9"},
     "IT": {"cc": "39", "length": 10, "first": "3"},
+    "CL": {"cc": "56", "length": 9, "first": "9"},
 }
 
 
@@ -491,6 +515,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(200, PRIVACY_HTML)
         if parsed.path == "/privacidade":
             return self._html(200, PRIVACY_PT_HTML)
+        if parsed.path == "/privacidad":
+            return self._html(200, PRIVACY_ES_HTML)
         if parsed.path == "/privatnost":
             return self._html(200, PRIVACY_SR_HTML)
         if parsed.path == "/data-deletion":
@@ -505,6 +531,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(200, THANKYOU_PT_2F_HTML)
         if parsed.path == "/obrigado-3frascos":
             return self._html(200, THANKYOU_PT_3F_HTML)
+        if parsed.path == "/gracias":
+            return self._html(200, THANKYOU_CL_HTML)
         if parsed.path == "/health":
             return self._json(200, {"ok": True, "offer_id": OFFER_ID})
         if parsed.path == "/webhooks/meta-leads":
