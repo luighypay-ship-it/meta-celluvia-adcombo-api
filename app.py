@@ -63,6 +63,8 @@ OFFERS_BY_FORM = {
       "1505745964764355": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFICADO V3
       "1576298081199268": ("40787", "CL", "40990"),  # Glowy Care CL - Pedido Direto V1
       "1044805638649878": ("39163", "PT", "39"),  # Cardiotensive PT - Pedido Direto V1 (form criado 2026-12-10, substitui CardioViva 40479 parada)
+      "1779544077080337": ("39163", "PT", "39"),  # Cardiotensive PT - 2 frascos €78 (form criado 2026-12-10 às 14:13)
+      "2305071390088490": ("39163", "PT", "39"),  # Cardiotensive PT - 3 frascos €117 (form criado 2026-12-10 às 14:15)
 }
 
 
