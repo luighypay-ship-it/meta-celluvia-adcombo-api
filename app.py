@@ -62,6 +62,7 @@ OFFERS_BY_FORM = {
       "2615306672290450": ("34834", "RS", "3700"),  # O Caps RS - Pedido Direto V1
       "1505745964764355": ("40968", "TR", "1390"),  # Celluvia TR - QUALIFICADO V3
       "1576298081199268": ("40787", "CL", "40990"),  # Glowy Care CL - Pedido Direto V1
+      "1044805638649878": ("39163", "PT", "39"),  # Cardiotensive PT - Pedido Direto V1 (form criado 2026-12-10, substitui CardioViva 40479 parada)
 }
 
 
