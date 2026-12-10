@@ -200,6 +200,12 @@ THANKYOU_PT_3F_HTML = THANKYOU_PT_HTML.replace(
 THANKYOU_CL_HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Glowy Care - ¡Gracias!</title><style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#1a1a1a}.card{max-width:520px;margin:0 auto;background:#fff;min-height:100vh;padding:36px 24px 48px}h1{font-size:28px;margin:0 0 8px}.lead{font-size:17px;line-height:1.5;color:#333}.price{font-size:20px;font-weight:700;margin:20px 0;padding:14px;background:#eef7ee;border-radius:10px}.price s{color:#888;font-weight:400}.next{font-size:16px;margin:16px 0}.steps h2{font-size:18px;margin:24px 0 8px}.steps ol{padding-left:22px;line-height:1.7;font-size:16px}.product{color:#555;margin-top:24px}</style></head><body><div class="card"><h1>¡Gracias por tu pedido!</h1><p class="lead">Tu solicitud de pedido ha sido recibida. Gracias por confiar en nosotros.</p><div><span class="price">Pago contra entrega &mdash; 40.990 CLP <s>81.980 CLP</s></span></div><div class="next">&#128241; Mantén el teléfono cerca &mdash; te llamaremos pronto.</div><div class="steps"><h2>Cómo te contactaremos</h2><ol><li>&#128241; Mantén el teléfono encendido y en modo normal &mdash; sin silencio ni "No molestar".</li><li>&#128222; Te llamaremos en las próximas horas desde un número con tu mismo código de área &mdash; contesta, es para confirmar tu pedido.</li><li>&#128336; Nuestro centro de atención trabaja todos los días de 08:00 a 23:00 (hora de Chile).</li><li>&#128176; Pago contra entrega &mdash; pagas cuando recibes el producto.</li></ol></div><p class="product">Glowy Care &mdash; crema 50 g, pago contra entrega.</p></div></body></html>"""
 
 
+# Página de obrigado Cardiotensive Portugal (2026-12-10): mesmo padrão das
+# outras, com o guia de contacto (ideia da Gilda) e o horário da central
+# confirmado (todos os dias, 24h). Dosagem: 2 comprimidos de manhã.
+THANKYOU_CARDIOTENSIVE_HTML = """<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cardiotensive - Obrigado!</title><style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#1a1a1a}.card{max-width:520px;margin:0 auto;background:#fff;min-height:100vh;padding:36px 24px 48px}h1{font-size:28px;margin:0 0 8px}.lead{font-size:17px;line-height:1.5;color:#333}.price{font-size:20px;font-weight:700;margin:20px 0;padding:14px;background:#eef7ee;border-radius:10px}.next{font-size:16px;margin:16px 0}.steps h2{font-size:18px;margin:24px 0 8px}.steps ol{padding-left:22px;line-height:1.7;font-size:16px}.product{color:#555;margin-top:24px}</style></head><body><div class="card"><h1>Obrigado pelo seu pedido!</h1><p class="lead">O seu pedido foi recebido. Obrigado pela confiança.</p><div><span class="price">Pagamento na entrega &mdash; 39 EUR</span></div><div class="next">&#128241; Mantenha o telefone por perto &mdash; vamos ligar-lhe em breve.</div><div class="steps"><h2>Como vamos contactá-lo</h2><ol><li>&#128241; Mantenha o telefone ligado e em modo normal &mdash; sem silêncio nem "Não incomodar".</li><li>&#128222; Vamos ligar-lhe nas próximas horas de um número com o mesmo indicativo da sua região &mdash; atenda, é para confirmar o seu pedido.</li><li>&#128336; A nossa central funciona todos os dias, 24 horas por dia.</li><li>&#128176; Pagamento na entrega &mdash; paga quando recebe o produto.</li></ol></div><p class="product">Cardiotensive &mdash; 2 comprimidos de manhã com um copo de água, pagamento na entrega.</p></div></body></html>"""
+
+
 def db():
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -533,6 +539,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(200, THANKYOU_PT_3F_HTML)
         if parsed.path == "/gracias":
             return self._html(200, THANKYOU_CL_HTML)
+        if parsed.path == "/obrigado-cardiotensive":
+            return self._html(200, THANKYOU_CARDIOTENSIVE_HTML)
         if parsed.path == "/health":
             return self._json(200, {"ok": True, "offer_id": OFFER_ID})
         if parsed.path == "/webhooks/meta-leads":
